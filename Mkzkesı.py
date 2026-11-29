@@ -97,7 +97,7 @@ API_HASH = os.getenv("API_HASH", "29b5bb9351b4cb3738d73abaf5eb28ca")
 SESSION_FILE = os.getenv("SESSION_FILE", "userbot_session")
 
 # ---- Pasteview API (opsiyonel) ----
-PASTEVIEW_API_KEY = os.getenv("PASTEVIEW_API_KEY", "").strip()
+PASTEVIEW_API_KEY = os.getenv("PASTEVIEW_API_KEY", "pk_1d4bcf1ad02d9b0210303dc771f7434b6dc60a6287856bab956383fc4c4ce197").strip()
 
 # ---- Opsiyonel FlareSolverr ----
 FLARESOLVERR_URL = os.getenv("FLARESOLVERR_URL", "").strip()
