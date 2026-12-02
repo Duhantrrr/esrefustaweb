@@ -1,23 +1,50 @@
 import asyncio
+import subprocess
+import sys
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog
-from playwright.async_api import async_playwright
 
 
+# ---------- 1) OTOMATİK PIP KURULUMU ----------
+def ensure_dependencies():
+    """Gerekli paketleri ve Playwright tarayıcısını otomatik kurar."""
+    def run(cmd):
+        print(f"⚙️  Çalıştırılıyor: {' '.join(cmd)}")
+        subprocess.check_call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+
+    try:
+        import playwright  # noqa: F401
+    except ImportError:
+        print("📦 playwright kuruluyor...")
+        run([sys.executable, "-m", "pip", "install", "--quiet", "playwright"])
+
+    # Chromium tarayıcısı kurulu mu kontrol et (basit yol: her zaman dene, zaten kuruluysa hızlı geçer)
+    print("🌐 Chromium tarayıcısı kontrol ediliyor...")
+    try:
+        run([sys.executable, "-m", "playwright", "install", "chromium"])
+    except subprocess.CalledProcessError:
+        print("⚠️  Chromium kurulumunda sorun oldu, devam ediliyor...")
+
+
+ensure_dependencies()
+
+from playwright.async_api import async_playwright  # kurulumdan SONRA import
+
+
+# ---------- 2) KLASÖR SEÇİMİ ----------
 def select_folder() -> Path | None:
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
-
     folder_path = filedialog.askdirectory(
         title="Cookie (.txt) Dosyalarının Bulunduğu Klasörü Seç"
     )
     root.destroy()
-
     return Path(folder_path) if folder_path else None
 
 
+# ---------- 3) COOKIE PARSE ----------
 def parse_cookie_bundle(file_path: Path):
     meta = {}
     cookies = []
@@ -51,25 +78,24 @@ def parse_cookie_bundle(file_path: Path):
     return meta, cookies
 
 
+# ---------- 4) GELEN KUTUSU SAYIMI ----------
 async def check_inbox_status(page) -> tuple[bool, int, str]:
-    for sel in ['[role="option"]', '[data-convid]', '[aria-label*="Inbox"], [aria-label*="Gelen"]']:
-        try:
-            await page.wait_for_selector(sel, timeout=6000)
-            break
-        except Exception:
-            continue
-
+    """
+    Dönen: (mesaj var mı, görünen ileti satırı sayısı, gelen kutusu etiketi)
+    """
     msg_rows = await page.query_selector_all('[role="option"], [data-convid]')
     row_count = len(msg_rows)
 
     inbox_link = await page.query_selector(
-        'a[aria-label*="Inbox"], a[aria-label*="Gelen"], button[aria-label*="Inbox"], button[aria-label*="Gelen"]'
+        'a[aria-label*="Inbox"], a[aria-label*="Gelen"], '
+        'button[aria-label*="Inbox"], button[aria-label*="Gelen"]'
     )
     inbox_aria = await inbox_link.get_attribute("aria-label") if inbox_link else ""
 
     return row_count > 0, row_count, (inbox_aria or "").strip()
 
 
+# ---------- 5) TEK DOSYA KONTROLÜ ----------
 async def check_with_browser(browser, file_path: Path):
     meta, cookies = parse_cookie_bundle(file_path)
     if not cookies:
@@ -103,7 +129,8 @@ async def check_with_browser(browser, file_path: Path):
         )
         if inbox or "outlook.live.com/mail" in url:
             has_msgs, row_count, inbox_aria = await check_inbox_status(page)
-            info = inbox_aria if inbox_aria else f"Görünen ileti satırı: {row_count}"
+            # Gelen kutusu etiketi genelde "Inbox, 12 unread" gibi gelir; onu da göster
+            info = f"Gelen kutusu: {inbox_aria or 'yüklendi'}, görünen ileti: {row_count}"
             return True, f"[{email_label}] Geçerli | {info}"
 
         return False, f"[{email_label}] Beklenmeyen sayfa: {page.url}"
@@ -113,12 +140,8 @@ async def check_with_browser(browser, file_path: Path):
         await ctx.close()
 
 
-async def main():
-    folder = await asyncio.to_thread(select_folder)
-    if not folder:
-        print("❌ Klasör seçilmedi, işlem iptal edildi.")
-        return
-
+# ---------- 6) ANA AKIŞ ----------
+async def run_checker(folder: Path):
     txt_files = sorted(p for p in folder.rglob("*.txt") if p.is_file())
     if not txt_files:
         print(f"❌ '{folder}' içinde .txt dosyası bulunamadı.")
@@ -137,5 +160,13 @@ async def main():
             await browser.close()
 
 
+def main():
+    folder = select_folder()
+    if not folder:
+        print("❌ Klasör seçilmedi, işlem iptal edildi.")
+        return
+    asyncio.run(run_checker(folder))
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
