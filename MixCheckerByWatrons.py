@@ -31,7 +31,7 @@ auto_install()
 from colorama import init, Fore, Style
 init(autoreset=True)
 
-APP_VERSION = "3.6"
+APP_VERSION = "3.9"
 DEV = "@HisenOG"
 
 SUFFIX = "" 
@@ -55,6 +55,20 @@ fail_count = 0
 start_time = 0.0
 SESSION_DIR = None
 BASE_DIR = None
+
+COUNTRY_NAMES = {
+    "US": "UNITED STATES", "GB": "UNITED KINGDOM", "CA": "CANADA", "AU": "AUSTRALIA", 
+    "DE": "GERMANY", "FR": "FRANCE", "IT": "ITALY", "ES": "SPAIN", "BR": "BRAZIL", 
+    "IN": "INDIA", "JP": "JAPAN", "KR": "SOUTH KOREA", "CN": "CHINA", "RU": "RUSSIA", 
+    "MX": "MEXICO", "SA": "SAUDI ARABIA", "AE": "UAE", "TR": "TURKEY", "NL": "NETHERLANDS", 
+    "SE": "SWEDEN", "NO": "NORWAY", "DK": "DENMARK", "FI": "FINLAND", "PL": "POLAND", 
+    "CZ": "CZECHIA", "GR": "GREECE", "PT": "PORTUGAL", "IE": "IRELAND", "CH": "SWITZERLAND", 
+    "AT": "AUSTRIA", "BE": "BELGIUM", "IS": "ICELAND", "NZ": "NEW ZEALAND", "SG": "SINGAPORE", 
+    "MY": "MALAYSIA", "ID": "INDONESIA", "TH": "THAILAND", "VN": "VIETNAM", "PH": "PHILIPPINES", 
+    "PK": "PAKISTAN", "AR": "ARGENTINA", "CL": "CHILE", "CO": "COLOMBIA", "IL": "ISRAEL", 
+    "IR": "IRAN", "EG": "EGYPT", "NG": "NIGERIA", "KE": "KENYA", "MA": "MOROCCO", 
+    "UNKNOWN": "UNKNOWN"
+}
 
 
 def pick_combo_file():
@@ -125,29 +139,30 @@ def save_line(filename, content):
     path = os.path.join(session_dir(), filename)
     with lock:
         with open(path, "a", encoding="utf-8") as f:
-            if SUFFIX:
-                f.write(f"{content} | {SUFFIX}\n")
-            else:
-                f.write(f"{content}\n")
+            f.write(f"{content}\n")
 
 
 def save_country(cc, email, pw):
     safe_cc = "UNKNOWN" if cc == "??" else cc
-    path = os.path.join(session_dir(), "Countries", f"{safe_cc}.txt")
+    full_country_name = COUNTRY_NAMES.get(safe_cc, safe_cc)
+    
+    # 1. DOSYA İSMİ (Windows uyumlu, emojili ve temiz)
+    filename = f"⚡️⚡️ {full_country_name}. @watronsgeteway MIX FRESH MAIL ACCES ⚡️⚡️.txt"
+    path = os.path.join(session_dir(), "Countries", filename)
+    
     with lock:
+        # 2. DOSYANIN İÇİNE BAŞLIK EKLEME (Dosya yoksa oluştur ve linkleri ekle)
         if not os.path.exists(path):
-            header_lines = (
-                "ULP SEARCHER - https://t.me/UltimateUlpSearchBot\n"
-                "TELEGRAM CHANNELS - https://t.me/+G921URFoR4oyNWI0\n"
-            ) * 10
             with open(path, "w", encoding="utf-8") as f:
+                header_lines = (
+                    "ULP SEARCHER - https://t.me/UltimateUlpSearchBot\n"
+                    "TELEGRAM CHANNELS - https://t.me/+G921URFoR4oyNWI0\n"
+                ) * 10
                 f.write(header_lines)
                 
+        # 3. HESABI DOSYAYA EKLE
         with open(path, "a", encoding="utf-8") as f:
-            if SUFFIX:
-                f.write(f"{email}:{pw} | {SUFFIX}\n")
-            else:
-                f.write(f"{email}:{pw}\n")
+            f.write(f"{email}:{pw}\n")
 
 
 def save_keyword(kw, content):
@@ -163,10 +178,7 @@ def save_keyword(kw, content):
                 f.write(header_lines)
                 
         with open(path, "a", encoding="utf-8") as f:
-            if SUFFIX:
-                f.write(f"{content} | {SUFFIX}\n")
-            else:
-                f.write(f"{content}\n")
+            f.write(f"{content}\n")
 
 
 def clear():
