@@ -29,7 +29,7 @@ auto_install()
 from colorama import init, Fore, Style
 init(autoreset=True)
 
-APP_VERSION = "5.2"
+APP_VERSION = "5.3"
 DEV = "@watronsgeteway"
 
 C_MAIN = Fore.MAGENTA
@@ -63,9 +63,6 @@ HEADER_LINES = (
     "TELEGRAM CHANNELS - https://t.me/+G921URFoR4oyNWI0\n"
 ) * 10
 
-# ═══════════════════════════════════════════════════════════════
-#  ÜLKE TESPİTİ (GENİŞLETİLMİŞ)
-# ═══════════════════════════════════════════════════════════════
 COUNTRY_NAMES = {
     "US": "USA", "GB": "UNITED KINGDOM", "CA": "CANADA", "AU": "AUSTRALIA",
     "DE": "GERMANY", "FR": "FRANCE", "IT": "ITALY", "ES": "SPAIN", "BR": "BRAZIL",
@@ -133,7 +130,7 @@ PROVIDER_COUNTRY = {
     "rr.com": "US", "twc.com": "US", "roadrunner.com": "US", "hawaii.rr.com": "US",
     "sbcglobal.net": "US", "bellsouth.net": "US", "pacbell.net": "US",
     "ameritech.net": "US", "swbell.net": "US", "nvbell.net": "US",
-    "rr.com": "US", "brighthouse.com": "US", "frontier.com": "US",
+    "brighthouse.com": "US", "frontier.com": "US",
     "frontiernet.net": "US", "centurylink.net": "US", "q.com": "US",
     "wowway.com": "US", "optimum.net": "US", "rcn.com": "US", "juno.com": "US",
     "netzero.net": "US", "netzero.com": "US", "bluelight.com": "US",
@@ -243,7 +240,6 @@ def country_for(email: str) -> str:
     tld = domain.rsplit(".", 1)[-1]
     if tld in TLD_COUNTRY:
         return TLD_COUNTRY[tld]
-    # Bilinmeyen TLD'ler için ülke kodunu direkt TLD'den türet
     if len(tld) == 2:
         return tld.upper()
     return "UNKNOWN"
@@ -690,17 +686,17 @@ def finalize_country_files() -> None:
         try:
             with open(file, "r", encoding="utf-8", errors="ignore") as f:
                 lines = f.readlines()
-            # Başlık satırlarını sayma (ULP/Telegram)
             count = sum(1 for l in lines if l.strip() and not l.startswith("ULP") and not l.startswith("TELEGRAM"))
             name = file.name
-            # Zaten [sayı] var mı? Yoksa ekle
-            if " [" not in name:
-                base, ext = os.path.splitext(name)
-                new_name = f"{base} [{count}]{ext}"
-                new_path = file.with_name(new_name)
-                if new_path.exists():
-                    new_path.unlink()
-                file.rename(new_path)
+            if re.search(r'\[\d+\]', name):
+                continue
+            base, ext = os.path.splitext(name)
+            base = base.replace(" [SATIR]", "").strip()
+            new_name = f"{base} [{count}]{ext}"
+            new_path = file.with_name(new_name)
+            if new_path.exists():
+                new_path.unlink()
+            file.rename(new_path)
         except Exception:
             pass
 
