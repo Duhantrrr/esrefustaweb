@@ -19,21 +19,17 @@ socket.setdefaulttimeout(20)
 
 def auto_install():
     for pkg in ["colorama"]:
-        try:
-            __import__(pkg)
+        try: __import__(pkg)
         except ImportError:
-            try:
-                subprocess.check_call([sys.executable, "-m", "pip", "install", pkg],
-                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            except Exception:
-                pass
+            try: subprocess.check_call([sys.executable, "-m", "pip", "install", pkg],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception: pass
 
 auto_install()
-
 from colorama import init, Fore, Style
 init(autoreset=True)
 
-APP_VERSION = "5.1"
+APP_VERSION = "5.2"
 DEV = "@watronsgeteway"
 
 C_MAIN = Fore.MAGENTA
@@ -67,6 +63,9 @@ HEADER_LINES = (
     "TELEGRAM CHANNELS - https://t.me/+G921URFoR4oyNWI0\n"
 ) * 10
 
+# ═══════════════════════════════════════════════════════════════
+#  ÜLKE TESPİTİ (GENİŞLETİLMİŞ)
+# ═══════════════════════════════════════════════════════════════
 COUNTRY_NAMES = {
     "US": "USA", "GB": "UNITED KINGDOM", "CA": "CANADA", "AU": "AUSTRALIA",
     "DE": "GERMANY", "FR": "FRANCE", "IT": "ITALY", "ES": "SPAIN", "BR": "BRAZIL",
@@ -78,6 +77,26 @@ COUNTRY_NAMES = {
     "MY": "MALAYSIA", "ID": "INDONESIA", "TH": "THAILAND", "VN": "VIETNAM", "PH": "PHILIPPINES",
     "PK": "PAKISTAN", "AR": "ARGENTINA", "CL": "CHILE", "CO": "COLOMBIA", "IL": "ISRAEL",
     "IR": "IRAN", "EG": "EGYPT", "NG": "NIGERIA", "KE": "KENYA", "MA": "MOROCCO",
+    "PE": "PERU", "BO": "BOLIVIA", "PY": "PARAGUAY", "UY": "URUGUAY", "VE": "VENEZUELA",
+    "EC": "ECUADOR", "DO": "DOMINICAN REPUBLIC", "PA": "PANAMA", "GT": "GUATEMALA",
+    "CR": "COSTA RICA", "HN": "HONDURAS", "SV": "EL SALVADOR", "NI": "NICARAGUA",
+    "CU": "CUBA", "HT": "HAITI", "JM": "JAMAICA", "TT": "TRINIDAD AND TOBAGO",
+    "BS": "BAHAMAS", "BB": "BARBADOS", "PR": "PUERTO RICO",
+    "TN": "TUNISIA", "DZ": "ALGERIA", "LY": "LIBYA", "SD": "SUDAN", "ET": "ETHIOPIA",
+    "TZ": "TANZANIA", "UG": "UGANDA", "RW": "RWANDA", "SN": "SENEGAL", "CI": "IVORY COAST",
+    "CM": "CAMEROON", "ZW": "ZIMBABWE", "ZM": "ZAMBIA", "MZ": "MOZAMBIQUE", "AO": "ANGOLA",
+    "BW": "BOTSWANA", "NA": "NAMIBIA", "MU": "MAURITIUS", "MG": "MADAGASCAR", "GH": "GHANA",
+    "QA": "QATAR", "KW": "KUWAIT", "BH": "BAHRAIN", "OM": "OMAN", "JO": "JORDAN",
+    "LB": "LEBANON", "SY": "SYRIA", "IQ": "IRAQ", "PS": "PALESTINE", "YE": "YEMEN",
+    "KZ": "KAZAKHSTAN", "UZ": "UZBEKISTAN", "KG": "KYRGYZSTAN", "TJ": "TAJIKISTAN",
+    "TM": "TURKMENISTAN", "AZ": "AZERBAIJAN", "AM": "ARMENIA", "GE": "GEORGIA",
+    "MD": "MOLDOVA", "BY": "BELARUS", "LT": "LITHUANIA", "LV": "LATVIA", "EE": "ESTONIA",
+    "HR": "CROATIA", "SI": "SLOVENIA", "RS": "SERBIA", "BA": "BOSNIA", "MK": "NORTH MACEDONIA",
+    "AL": "ALBANIA", "ME": "MONTENEGRO", "CY": "CYPRUS", "MT": "MALTA", "LU": "LUXEMBOURG",
+    "LI": "LIECHTENSTEIN", "MC": "MONACO", "AD": "ANDORRA", "SM": "SAN MARINO", "VA": "VATICAN",
+    "LK": "SRI LANKA", "NP": "NEPAL", "BT": "BHUTAN", "MV": "MALDIVES", "AF": "AFGHANISTAN",
+    "MM": "MYANMAR", "KH": "CAMBODIA", "LA": "LAOS", "BN": "BRUNEI", "PG": "PAPUA NEW GUINEA",
+    "FJ": "FIJI", "WS": "SAMOA", "TO": "TONGA", "SB": "SOLOMON ISLANDS", "VU": "VANUATU",
     "UNKNOWN": "UNKNOWN"
 }
 
@@ -110,6 +129,77 @@ PROVIDER_COUNTRY = {
     "rogers.com": "CA", "telus.net": "CA", "bigpond.com": "AU", "optusnet.com.au": "AU",
     "xtra.co.nz": "NZ", "posteo.de": "DE", "mailbox.org": "DE", "windstream.net": "US",
     "tinyworld.co.uk": "GB", "tiscali.co.uk": "GB", "lineone.net": "GB",
+    "windstream.net": "US", "suddenlink.net": "US", "mediacomcc.com": "US",
+    "rr.com": "US", "twc.com": "US", "roadrunner.com": "US", "hawaii.rr.com": "US",
+    "sbcglobal.net": "US", "bellsouth.net": "US", "pacbell.net": "US",
+    "ameritech.net": "US", "swbell.net": "US", "nvbell.net": "US",
+    "rr.com": "US", "brighthouse.com": "US", "frontier.com": "US",
+    "frontiernet.net": "US", "centurylink.net": "US", "q.com": "US",
+    "wowway.com": "US", "optimum.net": "US", "rcn.com": "US", "juno.com": "US",
+    "netzero.net": "US", "netzero.com": "US", "bluelight.com": "US",
+    "earthlink.net": "US", "cox.net": "US", "charter.net": "US",
+    "comcast.net": "US", "verizon.net": "US", "att.net": "US",
+    "uol.com.br": "BR", "bol.com.br": "BR", "terra.com.br": "BR", "ig.com.br": "BR",
+    "r7.com": "BR", "zipmail.com.br": "BR", "globomail.com": "BR",
+    "prodigy.net.mx": "MX", "telcel.com": "MX", "terra.com.mx": "MX",
+    "fibertel.com.ar": "AR", "speedy.com.ar": "AR", "ciudad.com.ar": "AR",
+    "arnet.com.ar": "AR", "vtr.net": "CL", "entelmail.cl": "CL",
+    "etb.net.co": "CO", "cantv.net": "VE",
+    "sfr.fr": "FR", "neuf.fr": "FR", "numericable.fr": "FR", "bbox.fr": "FR",
+    "club-internet.fr": "FR", "aliceadsl.fr": "FR", "9online.fr": "FR", "cegetel.net": "FR",
+    "tiscali.it": "IT", "virgilio.it": "IT", "tin.it": "IT", "alice.it": "IT",
+    "fastwebnet.it": "IT", "telecomitalia.it": "IT", "inwind.it": "IT",
+    "terra.es": "ES", "ya.com": "ES", "ono.com": "ES", "movistar.es": "ES",
+    "euskaltel.net": "ES", "telefonica.net": "ES", "wanadoo.es": "ES",
+    "xs4all.nl": "NL", "ziggo.nl": "NL", "kpnmail.nl": "NL", "hetnet.nl": "NL",
+    "planet.nl": "NL", "online.nl": "NL", "home.nl": "NL", "upcmail.nl": "NL",
+    "telenor.no": "NO", "telenor.se": "SE", "online.no": "NO", "c2i.net": "NO",
+    "bredband.net": "SE", "comhem.se": "SE", "bahnhof.se": "SE", "spray.se": "SE",
+    "passagen.se": "SE", "tele2.se": "SE", "tele2.no": "NO", "tele2.com": "SE",
+    "elisa.fi": "FI", "saunalahti.fi": "FI", "luukku.com": "FI", "suomi24.fi": "FI",
+    "kolumbus.fi": "FI",
+    "seznam.cz": "CZ", "centrum.cz": "CZ", "email.cz": "CZ", "volny.cz": "CZ", "atlas.cz": "CZ",
+    "azet.sk": "SK", "zoznam.sk": "SK", "post.sk": "SK",
+    "wp.pl": "PL", "onet.pl": "PL", "o2.pl": "PL", "interia.pl": "PL",
+    "gazeta.pl": "PL", "tlen.pl": "PL", "poczta.onet.pl": "PL",
+    "rambler.ru": "RU", "ukr.net": "UA", "i.ua": "UA", "meta.ua": "UA",
+    "mail.bg": "BG", "abv.bg": "BG",
+    "naver.com": "KR", "hanmail.net": "KR", "daum.net": "KR", "nate.com": "KR",
+    "korea.com": "KR", "chollian.net": "KR", "dreamwiz.com": "KR", "kornet.net": "KR",
+    "paran.com": "KR",
+    "nifty.com": "JP", "biglobe.ne.jp": "JP", "so-net.ne.jp": "JP", "ocn.ne.jp": "JP",
+    "plala.or.jp": "JP", "infoseek.jp": "JP", "goo.jp": "JP", "excite.co.jp": "JP",
+    "ybb.ne.jp": "JP", "mopera.net": "JP", "docomo.ne.jp": "JP", "ezweb.ne.jp": "JP",
+    "softbank.ne.jp": "JP",
+    "qq.com": "CN", "foxmail.com": "CN", "163.com": "CN", "126.com": "CN",
+    "yeah.net": "CN", "188.com": "CN", "21cn.com": "CN", "sina.com": "CN",
+    "sina.cn": "CN", "sohu.com": "CN", "139.com": "CN", "wo.cn": "CN",
+    "189.cn": "CN", "aliyun.com": "CN", "tom.com": "CN", "263.net": "CN",
+    "china.com": "CN", "netease.com": "CN", "vip.163.com": "CN", "vip.126.com": "CN",
+    "vip.sina.com": "CN",
+    "rediffmail.com": "IN", "rediff.com": "IN", "sify.com": "IN",
+    "indiatimes.com": "IN", "in.com": "IN", "airtelmail.in": "IN",
+    "mtnl.net.in": "IN", "vsnl.net": "IN", "vsnl.com": "IN",
+    "bsnl.in": "IN", "dataone.in": "IN", "tataindicom.com": "IN",
+    "maktoob.com": "AE", "batelco.com.bh": "BH", "sahilonline.net": "JO",
+    "sananet.net": "YE", "cytanet.com.cy": "CY", "walla.co.il": "IL",
+    "walla.com": "IL", "bezeqint.net": "IL", "netvision.net.il": "IL", "012.net.il": "IL",
+    "bigpond.com": "AU", "optusnet.com.au": "AU", "iinet.net.au": "AU",
+    "westnet.com.au": "AU", "tpg.com.au": "AU", "internode.on.net": "AU",
+    "dodo.com.au": "AU", "iprimus.com.au": "AU", "ozemail.com.au": "AU",
+    "xtra.co.nz": "NZ", "vodafone.co.nz": "NZ", "slingshot.co.nz": "NZ", "orcon.net.nz": "NZ",
+    "sympatico.ca": "CA", "bell.net": "CA", "bell.ca": "CA",
+    "videotron.ca": "CA", "cogeco.ca": "CA", "eastlink.ca": "CA",
+    "accesscomm.ca": "CA", "mts.net": "CA", "sasktel.net": "CA",
+    "telkomsa.net": "ZA", "mweb.co.za": "ZA", "webmail.co.za": "ZA",
+    "vodamail.co.za": "ZA", "mtnloaded.co.za": "ZA",
+    "lycos.com": "US", "lycos.co.uk": "GB", "lycos.de": "DE", "lycos.fr": "FR",
+    "lycos.it": "IT", "lycos.es": "ES", "lycosmail.com": "US",
+    "excite.com": "US", "excite.co.uk": "GB", "excite.it": "IT", "excite.de": "DE", "excite.fr": "FR",
+    "inbox.com": "US", "mailinator.com": "US", "yopmail.com": "FR",
+    "tweakmail.com": "US", "duck.com": "US", "duckduckgo.com": "US",
+    "zoho.com": "US", "zohomail.com": "US", "zoho.in": "IN", "zoho.eu": "EU",
+    "zoho.com.au": "AU", "zoho.jp": "JP",
 }
 
 TLD_COUNTRY = {
@@ -153,6 +243,9 @@ def country_for(email: str) -> str:
     tld = domain.rsplit(".", 1)[-1]
     if tld in TLD_COUNTRY:
         return TLD_COUNTRY[tld]
+    # Bilinmeyen TLD'ler için ülke kodunu direkt TLD'den türet
+    if len(tld) == 2:
+        return tld.upper()
     return "UNKNOWN"
 
 def _grp(host: str, *domains: str, port: int = 993, mode: str = "ssl") -> dict:
@@ -544,7 +637,7 @@ def save_line(filename: str, content: str) -> None:
 def save_country(cc: str, email: str, pw: str) -> None:
     safe_cc = "UNKNOWN" if cc in ("??", "UNKNOWN", "") else cc
     full_country_name = COUNTRY_NAMES.get(safe_cc, safe_cc)
-    filename = f"{full_country_name} [SATIR] @watronsgeteway.txt"
+    filename = f"{full_country_name} @watronsgeteway.txt"
     path = session_dir() / "Countries" / filename
     with lock:
         if not path.exists():
@@ -587,6 +680,29 @@ def save_keyword(kw: str, content: str) -> None:
         with open(path, "a", encoding="utf-8") as f:
             f.write(f"{content}\n")
             f.flush()
+
+def finalize_country_files() -> None:
+    """Program sonunda ülke dosyalarını tarar ve satır sayısını dosya adına yazar."""
+    countries_dir = session_dir() / "Countries"
+    if not countries_dir.exists():
+        return
+    for file in countries_dir.glob("*.txt"):
+        try:
+            with open(file, "r", encoding="utf-8", errors="ignore") as f:
+                lines = f.readlines()
+            # Başlık satırlarını sayma (ULP/Telegram)
+            count = sum(1 for l in lines if l.strip() and not l.startswith("ULP") and not l.startswith("TELEGRAM"))
+            name = file.name
+            # Zaten [sayı] var mı? Yoksa ekle
+            if " [" not in name:
+                base, ext = os.path.splitext(name)
+                new_name = f"{base} [{count}]{ext}"
+                new_path = file.with_name(new_name)
+                if new_path.exists():
+                    new_path.unlink()
+                file.rename(new_path)
+        except Exception:
+            pass
 
 def parse_proxy(p: str) -> Optional[dict]:
     p = p.strip()
@@ -978,6 +1094,8 @@ def main():
         ts.append(t)
     for t in ts:
         t.join()
+
+    finalize_country_files()
 
     elapsed = time.time() - start_time
     print(f"\n\n{C_MAIN}{'═' * 70}{C_END}")
