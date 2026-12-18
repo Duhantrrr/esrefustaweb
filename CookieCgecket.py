@@ -24,14 +24,8 @@ from urllib.parse import parse_qs, urlparse
 #  OTOMATİK PIP KURULUMU
 # ============================================================
 def _ensure_pip_packages():
-    """Gerekli paketleri otomatik kurar (yoksa)."""
-    required = {
-        "curl_cffi": "curl_cffi>=0.6.0",
-    }
-    optional = {
-        "rarfile": "rarfile",
-        "py7zr": "py7zr",
-    }
+    required = {"curl_cffi": "curl_cffi>=0.6.0"}
+    optional = {"rarfile": "rarfile", "py7zr": "py7zr"}
 
     def _is_installed(pkg_name: str) -> bool:
         try:
@@ -41,25 +35,18 @@ def _ensure_pip_packages():
             return False
 
     def _pip_install(spec: str):
-        try:
-            subprocess.check_call(
-                [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", spec],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            return True
-        except Exception:
+        for extra in ([], ["--user"]):
             try:
                 subprocess.check_call(
-                    [sys.executable, "-m", "pip", "install", "--quiet", "--user", "--disable-pip-version-check", spec],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
+                    [sys.executable, "-m", "pip", "install", "--quiet",
+                     "--disable-pip-version-check", *extra, spec],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 )
                 return True
             except Exception:
-                return False
+                continue
+        return False
 
-    # Zorunlu paketler
     for pkg, spec in required.items():
         if not _is_installed(pkg):
             print(f"[*] Eksik paket kuruluyor: {spec}")
@@ -67,7 +54,6 @@ def _ensure_pip_packages():
                 print(f"[!] KRİTİK: {spec} kurulamadı. Manuel kurun: pip install {spec}")
                 sys.exit(1)
 
-    # Opsiyonel paketler (sessiz)
     for pkg, spec in optional.items():
         if not _is_installed(pkg):
             _pip_install(spec)
@@ -75,7 +61,6 @@ def _ensure_pip_packages():
 
 _ensure_pip_packages()
 
-# ---------- Paket importları (pip kurulumundan SONRA) ----------
 try:
     from curl_cffi import requests
 except ImportError:
@@ -156,10 +141,8 @@ STATUS_COLORS = {
 }
 
 # ---------- HIT BATCH SETTINGS ----------
-# 100 hit yerine 25 hit'te bir kaydet (daha sık kayıt = veri kaybı riski azalır)
-HIT_BATCH_SIZE = 25
-# Her hit eklendiğinde ANLIK olarak diske yazılır (flush garantisi)
-INSTANT_SAVE = True
+HIT_BATCH_SIZE = 100      # 100 hit'te ZIP (az olsa da finalize kaydeder)
+INSTANT_SAVE = True       # Her hit anında ayrı .txt olarak da kaydedilir
 
 
 def print_banner():
@@ -198,7 +181,6 @@ def parse_cookies(raw: str) -> list[dict]:
             "expires": int(expires) if expires else 0,
         }
 
-    # JSON
     if text[0] in "[{":
         try:
             data = json.loads(text)
@@ -215,8 +197,7 @@ def parse_cookies(raw: str) -> list[dict]:
                 if name and value is not None:
                     out.append(
                         mk(
-                            name,
-                            value,
+                            name, value,
                             item.get("domain") or item.get("Domain"),
                             item.get("path") or item.get("Path"),
                             item.get("secure", item.get("Secure", True)),
@@ -226,7 +207,6 @@ def parse_cookies(raw: str) -> list[dict]:
             if out:
                 return out
 
-    # Netscape
     for line in text.splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
@@ -242,7 +222,6 @@ def parse_cookies(raw: str) -> list[dict]:
     if out:
         return out
 
-    # Plain
     for chunk in SPLIT_RE.split(text):
         chunk = chunk.strip().rstrip(",")
         if not chunk or "=" not in chunk:
@@ -273,7 +252,6 @@ def filename_email(src: str, stem: str) -> str:
         name = name.split("|", 1)[0]
     if "@" in name:
         return name.strip(" -_")
-    # Stem'de yoksa içerikte ara
     m = EMAIL_RE.search(src or "")
     return m.group(0) if m else ""
 
@@ -322,7 +300,6 @@ def _apply_cookies(session, cookies: list[dict]) -> None:
         value = c.get("value")
         if not name or value is None:
             continue
-        # __Host- prefix'li cookie'ler host-only olmalı (domain verilmemeli!)
         if name.startswith("__Host-"):
             try:
                 session.cookies.set(name, value)
@@ -432,7 +409,6 @@ def check_one(path: Path, proxies=None, timeout=20.0) -> dict:
         "source": str(path),
     }
     try:
-        # Büyük dosya koruması (5MB üstü atla)
         if path.stat().st_size > 5 * 1024 * 1024:
             res["note"] = "file too large (>5MB)"
             return res
@@ -531,26 +507,19 @@ def build_hit_block(res: dict, index: int) -> str:
 
 
 # ============================================================
-#  ZIP BATCHER (ANLIK KAYIT DESTEKLİ)
+#  ZIP BATCHER  (100'de ZIP + kalanları finalize ile ZIP)
 # ============================================================
 class HitBatcher:
-    """
-    Hit'leri toplar ve ZIP olarak kaydeder.
-    - HIT_BATCH_SIZE kadar hit biriktiğinde ZIP yazar
-    - INSTANT_SAVE=True ise HER HİT anında diske yazılır (veri kaybı yok!)
-    - Ayrıca her hit için ayrı .txt dosyası da anlık yazılır
-    """
-
-    def __init__(self, out_dir: Path):
+    def __init__(self, out_dir: Path, batch_size: int = HIT_BATCH_SIZE, instant_save: bool = INSTANT_SAVE):
         self.out_dir = out_dir / "Hits"
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        # Anlık kayıt klasörü (her hit ayrı txt)
         self.instant_dir = out_dir / "Hits_Instant"
         self.instant_dir.mkdir(parents=True, exist_ok=True)
+        self.batch_size = max(1, int(batch_size))
+        self.instant_save = instant_save
         self.buffer: list[tuple[str, str]] = []
         self.part = 0
         self.total = 0
-        self._lock = None  # thread-safe için gerekirse
 
     def add(self, res: dict):
         self.total += 1
@@ -560,20 +529,22 @@ class HitBatcher:
         safe = BAD_NAME_RE.sub("_", f"[{country}] {mail} | {inbox}")[:120]
         content = build_hit_block(res, self.total)
 
-        # 1) ANLIK KAYIT - her hit ayrı dosyaya hemen yazılır
-        if INSTANT_SAVE:
+        # Her hit anında ayrı dosyaya (veri kaybı olmasın)
+        if self.instant_save:
             try:
                 instant_path = self.instant_dir / f"{self.total:05d}_{safe}.txt"
                 instant_path.write_text(content, encoding="utf-8")
             except Exception as exc:
                 print(f"\n{CLR_YELLOW}[!] Anlık kayıt hatası: {exc}{CLR_RESET}")
 
-        # 2) ZIP buffer
         self.buffer.append((f"{safe}.txt", content))
-        if len(self.buffer) >= HIT_BATCH_SIZE:
+
+        # 100'e ulaştıysa ZIP'le
+        if len(self.buffer) >= self.batch_size:
             self.flush()
 
     def flush(self):
+        """Buffer'daki hit'leri (100'den az olsa bile) ZIP olarak yazar."""
         if not self.buffer:
             return
         self.part += 1
@@ -588,7 +559,7 @@ class HitBatcher:
             print(f"\n{CLR_RED}[!] ZIP kayıt hatası: {exc}{CLR_RESET}")
 
     def finalize(self):
-        """Program bitince kalan buffer'ı ZIP'ler."""
+        """İş bitince kalan hit'ler (100'den az olsa bile) ZIP'lenir."""
         self.flush()
 
 
@@ -596,7 +567,6 @@ class HitBatcher:
 #  ARCHIVE SUPPORT
 # ============================================================
 def extract_archives(folder: Path, work_dir: Path, depth: int = 0) -> list[Path]:
-    """Arşivleri çıkarır. İç içe arşivleri de açar (max 3 derinlik)."""
     if depth > 3:
         return []
     txts: list[Path] = []
@@ -624,9 +594,7 @@ def extract_archives(folder: Path, work_dir: Path, depth: int = 0) -> list[Path]
                 print(f"{CLR_RED}[!] Arşiv açılamadı {p.name}: {exc}{CLR_RESET}")
                 continue
             txts.extend(sorted(target.rglob("*.txt")))
-            # İç içe arşivler
-            nested = extract_archives(target, work_dir, depth + 1)
-            txts.extend(nested)
+            txts.extend(extract_archives(target, work_dir, depth + 1))
     return txts
 
 
@@ -670,7 +638,7 @@ def main():
     parser.add_argument("-t", "--threads", type=int, default=24)
     parser.add_argument("--timeout", type=float, default=20.0)
     parser.add_argument("--no-gui", action="store_true", help="Tkinter seçimini kapat")
-    parser.add_argument("--batch", type=int, default=HIT_BATCH_SIZE, help="ZIP başına hit sayısı")
+    parser.add_argument("--batch", type=int, default=HIT_BATCH_SIZE, help="ZIP başına hit sayısı (default 100)")
     args = parser.parse_args()
 
     print_banner()
@@ -705,7 +673,6 @@ def main():
             print(f"{CLR_RED}[!] Desteklenmeyen giriş: {target}{CLR_RESET}")
             return
 
-        # Dedupe
         seen = set()
         uniq = []
         for p in txt_files:
@@ -735,13 +702,10 @@ def main():
         out_dir = Path.cwd() / f"sonuc_{stamp}"
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        batcher = HitBatcher(out_dir)
-        # Batch size override
-        global HIT_BATCH_SIZE
-        HIT_BATCH_SIZE = args.batch
+        batcher = HitBatcher(out_dir, batch_size=args.batch, instant_save=INSTANT_SAVE)
 
         print(f"{CLR_CYAN}[*] {len(txt_files)} dosya | {args.threads} thread | timeout {args.timeout}s{CLR_RESET}")
-        print(f"{CLR_CYAN}[*] Batch: her {args.batch} hit'te ZIP | Anlık kayıt: {'AÇIK' if INSTANT_SAVE else 'KAPALI'}{CLR_RESET}\n")
+        print(f"{CLR_CYAN}[*] ZIP: her {args.batch} hit'te | Kalan hit'ler bitişte ZIP'lenir | Anlık: {'AÇIK' if INSTANT_SAVE else 'KAPALI'}{CLR_RESET}\n")
 
         hits = 0
         done = 0
@@ -776,7 +740,6 @@ def main():
                     mail = res.get("mail") or futures[fut].stem
                     name = res.get("name") or "-"
                     inbox = res.get("inbox") or 0
-                    # Progress satırını temizle
                     sys.stdout.write("\r\033[K")
                     sys.stdout.flush()
                     print(f"{CLR_GREEN}[+] LIVE | {mail} | {name} | Inbox: {inbox}{CLR_RESET}")
@@ -793,11 +756,11 @@ def main():
                 sys.stdout.flush()
 
         except KeyboardInterrupt:
-            print(f"\n\n{CLR_YELLOW}[!] Kullanıcı iptal etti, kapatılıyor...{CLR_RESET}")
+            print(f"\n\n{CLR_YELLOW}[!] Kullanıcı iptal etti, kalan hit'ler kaydediliyor...{CLR_RESET}")
             batcher.finalize()
             try:
                 pool.shutdown(wait=False, cancel_futures=True)
-            except TypeError:  # Python < 3.9
+            except TypeError:
                 pool.shutdown(wait=False)
             return
         finally:
@@ -806,6 +769,7 @@ def main():
             except Exception:
                 pass
 
+        # İş bitti → kalan (100'den az olabilir) hit'leri ZIP'le
         batcher.finalize()
 
         elapsed = time.time() - start_time
