@@ -1,115 +1,99 @@
 
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 from collections import Counter
 import os
 
-# ==============================
+# =========================
 # FILE FUNCTIONS
-# ==============================
+# =========================
 
 def read_file(path):
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         return [line.rstrip("\r\n") for line in f]
 
-
 def save_file(lines, filename):
     path = filedialog.asksaveasfilename(
         initialfile=filename,
         defaultextension=".txt",
-        filetypes=[("Text Files", "*.txt")]
+        filetypes=[("TXT Files", "*.txt")]
     )
-
     if not path:
         return False
 
     with open(path, "w", encoding="utf-8") as f:
         for line in lines:
             f.write(line + "\n")
-
     return True
-
 
 def browse(entry):
     path = filedialog.askopenfilename(
-        filetypes=[("Text Files", "*.txt"), ("All Files", "*.*")]
+        filetypes=[("TXT Files", "*.txt"), ("All Files", "*.*")]
     )
     if path:
         entry.delete(0, tk.END)
         entry.insert(0, path)
 
-
-# ==============================
-# SECTION 1: FILE COMPARATOR
-# ==============================
+# =========================
+# COMPARATOR
+# =========================
 
 def compare_files():
-    file1 = comp_entry1.get().strip()
-    file2 = comp_entry2.get().strip()
+    p1 = entry1.get().strip()
+    p2 = entry2.get().strip()
 
-    if not file1 or not file2:
-        messagebox.showerror("Error", "Select both files!")
-        return
-
-    if not os.path.isfile(file1) or not os.path.isfile(file2):
-        messagebox.showerror("Error", "File not found!")
+    if not os.path.isfile(p1) or not os.path.isfile(p2):
+        messagebox.showerror("Error", "Select two valid files!")
         return
 
     try:
-        lines1 = read_file(file1)
-        lines2 = read_file(file2)
+        a = read_file(p1)
+        b = read_file(p2)
 
-        count1 = Counter(lines1)
-        count2 = Counter(lines2)
+        c1 = Counter(a)
+        c2 = Counter(b)
 
-        common = count1.keys() & count2.keys()
+        common = c1.keys() & c2.keys()
 
-        duplicate_lines = [
-            line for line in lines1
-            if line in common
+        duplicates = [
+            line for line in a if line in common
         ]
 
-        unique1 = [line for line in lines1 if line not in common]
-        unique2 = [line for line in lines2 if line not in common]
+        unique1 = [line for line in a if line not in common]
+        unique2 = [line for line in b if line not in common]
 
         duplicate_count = sum(
-            min(count1[line], count2[line])
-            for line in common
+            min(c1[x], c2[x]) for x in common
         )
 
-        result = (
-            f"FILE 1 LINES: {len(lines1):,}\n"
-            f"FILE 2 LINES: {len(lines2):,}\n"
-            f"COMMON LINES: {len(common):,}\n"
-            f"COMMON COPIES: {duplicate_count:,}\n"
-            f"FILE 1 UNIQUE: {len(unique1):,}\n"
-            f"FILE 2 UNIQUE: {len(unique2):,}"
+        compare_result.config(
+            text=(
+                f"FILE 1 TOTAL: {len(a):,}\n"
+                f"FILE 2 TOTAL: {len(b):,}\n"
+                f"COMMON LINE TYPES: {len(common):,}\n"
+                f"COMMON COPIES: {duplicate_count:,}\n"
+                f"FILE 1 UNIQUE: {len(unique1):,}\n"
+                f"FILE 2 UNIQUE: {len(unique2):,}"
+            )
         )
-
-        comp_result.config(text=result)
 
         if messagebox.askyesno("Save", "Save comparison results?"):
-            save_file(duplicate_lines, "common_lines.txt")
+            save_file(duplicates, "common_lines.txt")
             save_file(unique1, "file1_unique.txt")
             save_file(unique2, "file2_unique.txt")
 
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
-
-# ==============================
-# SECTION 2: DUPLICATE CLEANER
-# ==============================
+# =========================
+# DUPLICATE CLEANER
+# =========================
 
 def clean_duplicates():
     path = cleaner_entry.get().strip()
 
-    if not path:
-        messagebox.showerror("Error", "Select a TXT file!")
-        return
-
     if not os.path.isfile(path):
-        messagebox.showerror("Error", "File not found!")
+        messagebox.showerror("Error", "Select a valid TXT file!")
         return
 
     try:
@@ -128,159 +112,181 @@ def clean_duplicates():
 
         cleaner_result.config(
             text=(
-                f"TOTAL LINES: {len(lines):,}\n"
-                f"DUPLICATES REMOVED: {removed:,}\n"
+                f"TOTAL LINES: {len(lines):,}\n\n"
+                f"DUPLICATES REMOVED: {removed:,}\n\n"
                 f"UNIQUE LINES: {len(cleaned):,}"
             )
         )
 
-        if messagebox.askyesno(
-            "Save",
-            "Save cleaned TXT file?"
-        ):
+        if messagebox.askyesno("Save", "Save cleaned file?"):
             save_file(cleaned, "cleaned_file.txt")
 
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
-
-# ==============================
-# GUI
-# ==============================
+# =========================
+# MAIN WINDOW
+# =========================
 
 root = tk.Tk()
 root.title("TXT MANAGER")
-root.geometry("650x700")
+root.geometry("650x600")
 root.configure(bg="#10141d")
 root.resizable(False, False)
 
-title = tk.Label(
+tk.Label(
     root,
     text="TXT MANAGER",
     font=("Arial", 25, "bold"),
     fg="#00e5ff",
     bg="#10141d"
+).pack(pady=20)
+
+# TABS
+
+style = ttk.Style()
+style.theme_use("clam")
+
+style.configure(
+    "TNotebook",
+    background="#10141d",
+    borderwidth=0
 )
-title.pack(pady=20)
 
-# COMPARATOR
-
-comp_frame = tk.LabelFrame(
-    root,
-    text="  01 - FILE COMPARATOR  ",
-    font=("Arial", 12, "bold"),
-    fg="#00e5ff",
-    bg="#17202d",
-    padx=15,
-    pady=15
+style.configure(
+    "TNotebook.Tab",
+    background="#263445",
+    foreground="white",
+    padding=[25, 12],
+    font=("Arial", 10, "bold")
 )
-comp_frame.pack(fill="x", padx=25, pady=10)
 
-comp_entry1 = tk.Entry(
-    comp_frame, width=55,
+style.map(
+    "TNotebook.Tab",
+    background=[("selected", "#087e8b")],
+    foreground=[("selected", "white")]
+)
+
+notebook = ttk.Notebook(root)
+notebook.pack(fill="both", expand=True, padx=20, pady=10)
+
+# =========================
+# TAB 1
+# =========================
+
+tab1 = tk.Frame(notebook, bg="#17202d")
+notebook.add(tab1, text="FILE COMPARATOR")
+
+tk.Label(
+    tab1, text="COMPARE TWO FILES",
+    font=("Arial", 16, "bold"),
+    fg="#00e5ff", bg="#17202d"
+).pack(pady=20)
+
+entry1 = tk.Entry(
+    tab1, width=55,
     bg="#263445", fg="white",
     insertbackground="white"
 )
-comp_entry1.pack(pady=8)
+entry1.pack(pady=8)
 
 tk.Button(
-    comp_frame,
-    text="SELECT FILE 1",
-    command=lambda: browse(comp_entry1),
-    width=20
+    tab1, text="SELECT FILE 1",
+    command=lambda: browse(entry1),
+    width=22
 ).pack()
 
-comp_entry2 = tk.Entry(
-    comp_frame, width=55,
+entry2 = tk.Entry(
+    tab1, width=55,
     bg="#263445", fg="white",
     insertbackground="white"
 )
-comp_entry2.pack(pady=8)
+entry2.pack(pady=12)
 
 tk.Button(
-    comp_frame,
-    text="SELECT FILE 2",
-    command=lambda: browse(comp_entry2),
-    width=20
+    tab1, text="SELECT FILE 2",
+    command=lambda: browse(entry2),
+    width=22
 ).pack()
 
 tk.Button(
-    comp_frame,
+    tab1,
     text="COMPARE FILES",
     command=compare_files,
     bg="#087e8b",
     fg="white",
-    font=("Arial", 11, "bold"),
+    font=("Arial", 12, "bold"),
     width=25,
     height=2
-).pack(pady=12)
+).pack(pady=20)
 
-comp_result = tk.Label(
-    comp_frame,
+compare_result = tk.Label(
+    tab1,
     text="Waiting for files...",
-    fg="#ffffff",
+    fg="white",
     bg="#17202d",
-    font=("Arial", 10),
+    font=("Arial", 11),
     justify="left"
 )
-comp_result.pack(pady=5)
+compare_result.pack(pady=10)
 
+# =========================
+# TAB 2
+# =========================
 
-# DUPLICATE CLEANER
+tab2 = tk.Frame(notebook, bg="#17202d")
+notebook.add(tab2, text="DUPLICATE CLEANER")
 
-clean_frame = tk.LabelFrame(
-    root,
-    text="  02 - DUPLICATE CLEANER  ",
-    font=("Arial", 12, "bold"),
+tk.Label(
+    tab2,
+    text="DUPLICATE CLEANER",
+    font=("Arial", 16, "bold"),
     fg="#00ff99",
-    bg="#17202d",
-    padx=15,
-    pady=15
-)
-clean_frame.pack(fill="x", padx=25, pady=15)
+    bg="#17202d"
+).pack(pady=30)
 
 cleaner_entry = tk.Entry(
-    clean_frame, width=55,
-    bg="#263445", fg="white",
+    tab2,
+    width=55,
+    bg="#263445",
+    fg="white",
     insertbackground="white"
 )
-cleaner_entry.pack(pady=10)
+cleaner_entry.pack(pady=15)
 
 tk.Button(
-    clean_frame,
+    tab2,
     text="SELECT TXT FILE",
     command=lambda: browse(cleaner_entry),
-    width=20
-).pack()
+    width=25
+).pack(pady=10)
 
 tk.Button(
-    clean_frame,
+    tab2,
     text="REMOVE DUPLICATES",
     command=clean_duplicates,
     bg="#009b68",
     fg="white",
-    font=("Arial", 11, "bold"),
+    font=("Arial", 12, "bold"),
     width=25,
     height=2
-).pack(pady=15)
+).pack(pady=25)
 
 cleaner_result = tk.Label(
-    clean_frame,
+    tab2,
     text="Waiting for file...",
     fg="white",
     bg="#17202d",
-    font=("Arial", 10),
+    font=("Arial", 11),
     justify="left"
 )
-cleaner_result.pack(pady=5)
+cleaner_result.pack(pady=15)
 
-footer = tk.Label(
+tk.Label(
     root,
     text="TXT MANAGER | FILE TOOLS",
     fg="#64748b",
-    bg="#10141d",
-    font=("Arial", 9)
-)
-footer.pack(pady=15)
+    bg="#10141d"
+).pack(pady=10)
 
 root.mainloop()
